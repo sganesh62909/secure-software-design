@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Vulnerable eval Demonstration</title></head>
+<body>
+  <section>
+    <h2>Expression Calculator</h2>
+    <input id="exprInput" placeholder="Enter expression">
+    <button id="runBtn">Calculate</button>
+    <p id="calcOutput"></p>
+  </section>
+  <script>
+    const exprField = document.querySelector("#exprInput");
+    const calcOut = document.querySelector("#calcOutput");
+
+    // UNSAFE: whatever is typed in the box is executed as JavaScript
+    const runExpression = () => {
+      let value;
+      try {
+        value = eval(exprField.value);
+      } catch {
+        calcOut.textContent = "Invalid expression";
+        return;
+      }
+      calcOut.textContent = `Result: ${value}`;
+    };
+
+    document.querySelector("#runBtn").addEventListener("click", runExpression);
+  </script>
+</body>
+</html>

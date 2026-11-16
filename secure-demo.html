@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Secure JavaScript Demonstration</title>
+  <!-- Only same-origin script files may run; inline code and eval are refused -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self';
+    img-src 'none'; object-src 'none'; base-uri 'none';
+    form-action 'none'">
+</head>
+<body>
+  <section>
+    <h2>Secure Customer Feedback</h2>
+    <input id="commentBox" placeholder="Enter feedback">
+    <button id="sendComment">Submit</button>
+    <p id="commentOutput"></p>
+  </section>
+
+  <section>
+    <h2>Secure Calculator</h2>
+    <input id="firstValue" type="number" placeholder="First number">
+    <select id="operatorChoice">
+      <option value="add">Add</option>
+      <option value="subtract">Subtract</option>
+      <option value="multiply">Multiply</option>
+      <option value="divide">Divide</option>
+    </select>
+    <input id="secondValue" type="number" placeholder="Second number">
+    <button id="computeBtn">Calculate</button>
+    <p id="computeOutput"></p>
+  </section>
+
+  <script src="secure-demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Vulnerable XSS Demonstration</title></head>
+<body>
+  <section>
+    <h2>Customer Feedback</h2>
+    <input id="commentBox" placeholder="Enter feedback">
+    <button id="sendComment">Submit</button>
+    <div id="commentOutput"></div>
+  </section>
+  <script>
+    const box = document.querySelector("#commentBox");
+    const out = document.querySelector("#commentOutput");
+
+    // UNSAFE: the comment is parsed as HTML, so tags inside it become live
+    document.querySelector("#sendComment").addEventListener("click", () => {
+      out.innerHTML = `Customer feedback: ${box.value}`;
+    });
+  </script>
+</body>
+</html>
