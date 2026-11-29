@@ -1,0 +1,6 @@
+FUNCTION displayPaymentDescription(transaction):
+    // VULNERABLE: stored text is inserted into HTML without encoding
+    description = transaction.description
+    html = "<div>" + description + "</div>"
+    RETURN renderHTML(html)
+END FUNCTION

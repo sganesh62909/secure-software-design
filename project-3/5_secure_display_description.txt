@@ -1,0 +1,14 @@
+FUNCTION displayPaymentDescription(request):
+    transaction = getAuthorizedTransaction(request)
+    IF transaction IS ERROR THEN RETURN transaction END IF
+
+    safeDescription = encodeForHTML(transaction.description)
+    html = "<div>" + safeDescription + "</div>"
+
+    response.setHeader("Content-Security-Policy",
+        "default-src 'self'; script-src 'self';
+         object-src 'none'; base-uri 'none';
+         frame-ancestors 'none'")
+    response.setHeader("X-Content-Type-Options", "nosniff")
+    RETURN renderHTML(html)
+END FUNCTION

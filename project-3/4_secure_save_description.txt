@@ -1,0 +1,26 @@
+FUNCTION savePaymentDescription(request):
+    user = authenticateSession(request.session)
+    IF user IS NULL THEN RETURN error(401) END IF
+    IF NOT validateCSRFToken(request) THEN
+        RETURN error(403)
+    END IF
+
+    id = request.getParameter("transactionId")
+    description = request.getParameter("description")
+    IF NOT isValidUUID(id) OR description IS NULL
+       OR length(description) > 250 THEN
+        RETURN error(400, "Invalid input")
+    END IF
+
+    TRY
+        query = "UPDATE transactions SET description = ?
+                 WHERE id = ? AND customer_id = ?"
+        database.executeParameterized(query,
+                                      [description, id, user.id])
+        // Return 404 if no owned record matched.
+        RETURN successOrNotFound()
+    CATCH DatabaseException
+        logSecurityEvent("Description update failed")
+        RETURN error(500, "Unable to update description")
+    END TRY
+END FUNCTION

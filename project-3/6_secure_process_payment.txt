@@ -1,0 +1,54 @@
+FUNCTION processPayment(request):
+    // Step 1: authenticate and protect the state-changing request
+    user = authenticateSession(request.session)
+    IF user IS NULL THEN RETURN error(401) END IF
+    IF NOT validateCSRFToken(request) THEN RETURN error(403) END IF
+
+    // Step 2: validate every field against its expected format and range
+    orderId = request.getParameter("orderId")
+    amountCents = parseInteger(request.getParameter("amountCents"))
+    paymentToken = request.getParameter("paymentToken")
+    note = request.getParameter("note")
+    idempotencyKey = request.getHeader("Idempotency-Key")
+    IF NOT isValidUUID(orderId) OR NOT isValidUUID(idempotencyKey)
+       OR amountCents IS NULL OR amountCents <= 0
+       OR amountCents > MAX_PAYMENT_CENTS
+       OR NOT isValidGatewayToken(paymentToken)
+       OR (note IS NOT NULL AND length(note) > 250) THEN
+        RETURN error(400, "Invalid payment details")
+    END IF
+
+    TRY
+        // Step 3: confirm the order belongs to this customer
+        order = database.queryParameterized(
+            "SELECT id, total_cents FROM orders
+             WHERE id = ? AND customer_id = ?",
+            [orderId, user.id])
+        IF order IS EMPTY THEN RETURN error(404) END IF
+        IF order.total_cents != amountCents THEN RETURN error(400) END IF
+
+        // Step 4: charge through the gateway; card numbers never reach our server
+        charge = paymentGateway.charge(paymentToken, amountCents,
+                                       idempotencyKey)
+
+        // Step 5: record the result with a parameterized INSERT
+        database.executeParameterized(
+            "INSERT INTO transactions (id, order_id, customer_id,
+                 amount_cents, status, description)
+             VALUES (?, ?, ?, ?, ?, ?)",
+            [charge.transactionId, orderId, user.id,
+             amountCents, charge.status, note])
+
+        // Step 6: show the confirmation with output encoding
+        response.setHeader("Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; object-src 'none'")
+        RETURN renderHTML("<p>Payment " + encodeForHTML(charge.status)
+                          + ": " + encodeForHTML(note) + "</p>")
+    CATCH PaymentGatewayException
+        logSecurityEvent("Payment declined or gateway error")
+        RETURN error(402, "Payment could not be processed")
+    CATCH DatabaseException
+        logSecurityEvent("Payment record failed")
+        RETURN error(500, "Unable to complete payment")
+    END TRY
+END FUNCTION

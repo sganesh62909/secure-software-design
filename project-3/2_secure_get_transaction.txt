@@ -1,0 +1,29 @@
+FUNCTION getTransaction(request):
+    user = authenticateSession(request.session)
+    IF user IS NULL THEN
+        RETURN error(401, "Authentication required")
+    END IF
+
+    transactionId = request.getParameter("transactionId")
+    IF NOT isValidUUID(transactionId) THEN
+        RETURN error(400, "Invalid transaction ID")
+    END IF
+
+    TRY
+        query = "SELECT id, amount, status, created_at
+                 FROM transactions
+                 WHERE id = ? AND customer_id = ?"
+        statement = database.prepare(query)
+        statement.bindParameter(1, transactionId)
+        statement.bindParameter(2, user.id)
+        result = statement.executeQuery()
+
+        IF result IS EMPTY THEN
+            RETURN error(404, "Transaction not found")
+        END IF
+        RETURN result
+    CATCH DatabaseException
+        logSecurityEvent("Transaction retrieval failed")
+        RETURN error(500, "Unable to retrieve transaction")
+    END TRY
+END FUNCTION

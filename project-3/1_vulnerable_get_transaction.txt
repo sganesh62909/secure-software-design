@@ -1,0 +1,6 @@
+FUNCTION getTransaction(transactionId):
+    // VULNERABLE: user input is concatenated into the SQL text
+    query = "SELECT * FROM transactions WHERE id = '"
+            + transactionId + "'"
+    RETURN database.execute(query)
+END FUNCTION
