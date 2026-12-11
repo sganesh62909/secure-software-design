@@ -1,0 +1,31 @@
+BEGIN SecureServer
+  context = CreateTLSContext(minimumVersion = TLS_1_3)
+  context.DisableEarlyData()
+  TRY
+    context.LoadCertificateChain()
+    context.LoadPrivateKeyFromSecureStore()
+    server = ListenTLS(port = 443, context)
+  CATCH ConfigurationError
+    LogSanitizedEvent(); TERMINATE
+  END TRY
+  WHILE ServerIsRunning
+    connection = AcceptConnection(server)
+    TRY
+      CompleteTLSHandshake(connection)
+      request = ReceiveProtectedRequest(connection)
+      IF NOT AuthenticateUser(request)
+        SendTLS(UnauthorizedResponse)
+      ELSE IF NOT AuthorizeRequest(request)
+        SendTLS(ForbiddenResponse)
+      ELSE IF NOT ValidateInput(request)
+        SendTLS(InvalidRequestResponse)
+      ELSE
+        SendTLS(ProcessRequest(request))
+      END IF
+    CATCH TLSOrCommunicationError
+      LogSanitizedEvent()
+    FINALLY
+      CloseConnection(connection)
+    END TRY
+  END WHILE
+END SecureServer

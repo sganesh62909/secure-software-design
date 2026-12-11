@@ -1,0 +1,32 @@
+FUNCTION VerifyServerIdentity(handshake, expectedHost)
+  IF CertificateChainMissing(handshake)
+    RETURN Failure
+  END IF
+  IF NOT TLSLibrary.ValidateCertificatePath(
+      handshake.chain, TrustedCAStore)
+    RETURN Failure
+  END IF
+  IF NOT CertificatesWithinValidityPeriod()
+    RETURN Failure
+  END IF
+  IF NOT CertificatePermitsServerAuthentication()
+    RETURN Failure
+  END IF
+  IF NOT TLSLibrary.MatchHostname(expectedHost)
+    RETURN Failure
+  END IF
+  status = CheckRevocationAccordingToPolicy()
+  IF status == REVOKED
+    RETURN Failure
+  END IF
+  IF status == UNKNOWN AND PolicyRequiresKnownStatus
+    RETURN Failure
+  END IF
+  IF NOT TLSLibrary.VerifyCertificateVerify(handshake)
+    RETURN Failure
+  END IF
+  IF NOT TLSLibrary.VerifyServerFinished(handshake)
+    RETURN Failure
+  END IF
+  RETURN Success
+END FUNCTION

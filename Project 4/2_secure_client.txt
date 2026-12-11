@@ -1,0 +1,28 @@
+BEGIN SecureClient
+  hostname = "secure.example.com"
+  context = CreateTLSContext(minimumVersion = TLS_1_3)
+  context.LoadTrustedCACertificates()
+  context.EnableCertificateValidation()
+  context.EnableHostnameVerification(hostname)
+  context.DisableEarlyData()
+  TRY
+    connection = ConnectTLS(hostname, 443, context)
+    CompleteTLSHandshake(connection)
+    REQUIRE VerifyServerIdentity(connection.handshake, hostname) == Success
+    request = PrepareApplicationRequest()
+    SendTLS(connection, request)
+    response = ReceiveTLS(connection)
+    IF NOT ValidateResponse(response)
+      TERMINATE Communication
+    END IF
+    ProcessResponse(response)
+  CATCH CertificateOrHandshakeError
+    Display("Secure connection failed")
+    TERMINATE Communication
+  CATCH TLSRecordOrCommunicationError
+    DiscardInvalidData()
+    TERMINATE Communication
+  FINALLY
+    CloseConnectionIfOpen(connection)
+  END TRY
+END SecureClient
